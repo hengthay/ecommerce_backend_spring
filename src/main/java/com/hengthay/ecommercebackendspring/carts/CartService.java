@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.file.AccessDeniedException;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -94,6 +95,56 @@ public class CartService {
         var savedItem = savedCart.getItem(productId);
 
         return cartMapper.toDto(savedItem);
+    }
+
+    // synchronize guest cart items
+    @Transactional
+    public List<CartItemDto> syncGuestCart(
+            List<AddItemToCartRequest> items
+    ) {
+        if (items == null || items.isEmpty()) {
+            return Collections.emptyList();
+        }
+        // get current user
+        var user = authService.getCurrentUser();
+
+        // find cart if user exist, otherwise create new cart
+        var cart = cartRepository.findActiveCartByUserId(user.getId()).orElseGet(() -> {
+            var newCart = new Cart();
+            newCart.setUser(user);
+            newCart.setActive(true);
+            return newCart;
+        });
+
+        // loop through each item and add to cart
+        for(AddItemToCartRequest item: items) {
+            if(item.getQuantity() == null || item.getQuantity() <= 0) {
+                continue;
+            }
+
+            // skip deleted/unavailable products
+            var productOpt = productRepository.findById(item.getProductId());
+            if(productOpt.isEmpty() || productOpt.get().getStock() <= 0) {
+                continue;
+            }
+
+            var product = productOpt.get();
+            CartItem existingItem = cart.getItem(product.getId());
+            int currentQty = (existingItem != null) ? existingItem.getQuantity() : 0;
+
+            // cap total quantity at available stock
+            int allowedToAdd = Math.min(item.getQuantity(), product.getStock() - currentQty);
+            if(allowedToAdd > 0) {
+                cart.addItem(product, allowedToAdd);
+            }
+        }
+        // save cart
+        var savedCart = cartRepository.save(cart);
+        return savedCart
+                .getItems()
+                .stream()
+                .map(cartMapper::toDto)
+                .toList();
     }
 
     public CartDto getCart(UUID cartId) {

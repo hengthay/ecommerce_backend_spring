@@ -1,6 +1,7 @@
 package com.hengthay.ecommercebackendspring.users;
 
 import com.hengthay.ecommercebackendspring.addresses.Address;
+import com.hengthay.ecommercebackendspring.profiles.Profile;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -42,6 +43,9 @@ public class User {
     @OneToMany(mappedBy = "user")
     private Set<Address> addresses = new LinkedHashSet<>();
 
+    @OneToOne(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Profile profile;
+
     @CreationTimestamp
     @Column(name = "created_at")
     private Instant createdAt;
@@ -49,4 +53,10 @@ public class User {
     @UpdateTimestamp
     @Column(name = "updated_at")
     private Instant updatedAt;
+
+    public void setProfile(Profile profile) {
+        this.profile = profile;
+        if(profile != null)
+            profile.setUser(this);
+    }
 }
