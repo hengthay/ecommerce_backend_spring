@@ -133,11 +133,12 @@ public class ProductService {
         productRepository.save(product);
     }
 
-    public void restoreProduct(Long id) {
+    public ProductDto restoreProduct(Long id) {
         var product = productRepository.findById(id)
                 .orElseThrow(() -> new ProductNotFoundException("Product not found."));
 
         product.setActive(true);
-        productRepository.save(product);
+        var savedProduct = productRepository.save(product);
+        return productMapper.toDto(savedProduct);
     }
 }

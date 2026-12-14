@@ -47,6 +47,12 @@ public class CartController {
                 );
     }
 
+    @PostMapping("/sync-guest/items")
+    public ResponseEntity<List<CartItemDto>> syncGuestCart(@Valid @RequestBody List<AddItemToCartRequest> request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(cartService.syncGuestCart(request));
+    }
+
     @PutMapping("/{cartId}/items/{productId}")
     public ResponseEntity<CartItemDto> updateItemFromCart(
             @PathVariable UUID cartId,

@@ -59,7 +59,7 @@ public class SecurityConfig {
                 .sessionManagement(c ->
                         c.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(c -> {
-                    c.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll();
+                    c.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/uploads/**").permitAll();
 
                     // auth endpoints
                     c.requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/refresh").permitAll();
@@ -84,6 +84,8 @@ public class SecurityConfig {
                     c.requestMatchers(HttpMethod.GET,"/api/users","/api/users/active", "/api/users/{id}").hasRole(Role.ADMIN.name());
                     c.requestMatchers(HttpMethod.POST,"/api/users/{id}/activate-user").hasRole(Role.ADMIN.name());
                     c.requestMatchers(HttpMethod.PATCH,"/api/users/{id}/role").hasRole(Role.ADMIN.name());
+
+                    c.requestMatchers(HttpMethod.GET, "/api/profiles").hasRole(Role.ADMIN.name());
 
                     // Authenticated user-owned
                     c.requestMatchers(HttpMethod.PUT, "/api/users/{id}").authenticated();

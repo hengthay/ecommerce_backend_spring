@@ -74,9 +74,10 @@ public class ProductController {
     }
 
     @PostMapping("/{id}/restore")
-    public ResponseEntity<Void> restoreProduct(@PathVariable Long id) {
-        productService.restoreProduct(id);
-        return ResponseEntity.status(HttpStatus.OK).build();
+    public ResponseEntity<ProductDto> restoreProduct(@PathVariable Long id) {
+        return ResponseEntity.status(HttpStatus.OK).body(
+                productService.restoreProduct(id)
+        );
     }
 
     @ExceptionHandler(ProductNotFoundException.class)
