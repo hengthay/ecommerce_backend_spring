@@ -46,7 +46,7 @@ public class OrderController {
             @Valid @RequestBody UpdateOrderStatusRequest request
     ) {
         return ResponseEntity.status(HttpStatus.OK).body(
-                orderService.updateOrderStatus(orderId, request.getStatus())
+                orderService.updateOrderStatus(orderId, request.getStatus(), request.getPaymentStatus())
         );
     }
 

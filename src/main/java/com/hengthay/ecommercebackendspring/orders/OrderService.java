@@ -60,7 +60,7 @@ public class OrderService {
     }
 
     // update status of order
-    public OrderDto updateOrderStatus(UUID orderId, OrderStatus newStatus) {
+    public OrderDto updateOrderStatus(UUID orderId, OrderStatus newStatus, PaymentStatus newPaymentStatus) {
         var order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new OrderNotFoundException("Order not found."));
 
@@ -69,11 +69,22 @@ public class OrderService {
             throw new IllegalStateException("Cannot change status of a " + order.getStatus() + " order.");
         }
 
-        order.setStatus(newStatus);
+        if(order.getPaymentStatus() == PaymentStatus.PAID
+                || order.getPaymentStatus() == PaymentStatus.CANCELLED
+                || order.getPaymentStatus() == PaymentStatus.REFUND
+                || order.getPaymentStatus() == PaymentStatus.FAILED) {
+            throw new IllegalStateException("Cannot change payment status of a " + order.getPaymentStatus() + " order.");
+        }
+
+        if (newStatus != null) {
+            order.setStatus(newStatus);
+        }
+        if (newPaymentStatus != null) {
+            order.setPaymentStatus(newPaymentStatus);
+        }
         var savedOrder = orderRepository.save(order);
 
         return orderMapper.toDto(savedOrder);
     }
-
 
 }

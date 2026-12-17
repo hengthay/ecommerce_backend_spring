@@ -61,6 +61,12 @@ public class SecurityConfig {
                 .authorizeHttpRequests(c -> {
                     c.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/uploads/**").permitAll();
 
+                    // dashboards
+                    c.requestMatchers(HttpMethod.GET, "/api/dashboard/summary").hasRole(Role.ADMIN.name());
+                    c.requestMatchers(HttpMethod.GET, "/api/dashboard/product-income").hasRole(Role.ADMIN.name());
+                    c.requestMatchers(HttpMethod.GET, "/api/dashboard/category-income").hasRole(Role.ADMIN.name());
+                    c.requestMatchers(HttpMethod.GET, "/api/dashboard/top-selling-products").hasRole(Role.ADMIN.name());
+
                     // auth endpoints
                     c.requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/refresh").permitAll();
                     c.requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated();

@@ -7,4 +7,7 @@ import lombok.Data;
 public class UpdateOrderStatusRequest {
     @NotNull(message = "Order status is required")
     private OrderStatus status;
+
+    @NotNull(message = "Payment status is required")
+    private PaymentStatus paymentStatus;
 }
