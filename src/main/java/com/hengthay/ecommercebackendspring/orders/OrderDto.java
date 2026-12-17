@@ -15,4 +15,5 @@ public class OrderDto {
     private List<OrderItemDto> items;
     private BigDecimal totalAmount;
     private ShippingAddressDto addressDto;
+    private PaymentStatus paymentStatus;
 }

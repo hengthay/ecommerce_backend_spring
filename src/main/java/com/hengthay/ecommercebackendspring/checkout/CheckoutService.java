@@ -6,6 +6,7 @@ import com.hengthay.ecommercebackendspring.auth.AuthService;
 import com.hengthay.ecommercebackendspring.carts.*;
 import com.hengthay.ecommercebackendspring.orders.Order;
 import com.hengthay.ecommercebackendspring.orders.OrderRepository;
+import com.hengthay.ecommercebackendspring.orders.PaymentStatus;
 import com.hengthay.ecommercebackendspring.products.InsufficientStockException;
 import com.hengthay.ecommercebackendspring.products.ProductNotFoundException;
 import com.hengthay.ecommercebackendspring.products.ProductRepository;
@@ -70,6 +71,8 @@ public class CheckoutService {
 
             product.setStock(product.getStock() - quantity);
         }
+        // set payment status by unpaid by default
+        order.setPaymentStatus(PaymentStatus.UNPAID);
         // set shipping address
         order.setAddress(address);
         // save order
