@@ -63,7 +63,7 @@ public class CategoryController {
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 
-    @PostMapping("/{id}/restore")
+    @PatchMapping("/{id}/restore")
     public ResponseEntity<Void> restoreCategory(
             @PathVariable Long id
     ) {

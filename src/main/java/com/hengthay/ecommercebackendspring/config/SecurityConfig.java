@@ -61,6 +61,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(c -> {
                     c.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/uploads/**").permitAll();
 
+                    c.requestMatchers(HttpMethod.POST, "/api/checkout/webhook").permitAll();
+
                     // dashboards
                     c.requestMatchers(HttpMethod.GET, "/api/dashboard/summary").hasRole(Role.ADMIN.name());
                     c.requestMatchers(HttpMethod.GET, "/api/dashboard/product-income").hasRole(Role.ADMIN.name());
@@ -81,7 +83,8 @@ public class SecurityConfig {
                     // Categories endpoints
                     c.requestMatchers(HttpMethod.GET, "/api/categories/all-status", "/api/categories/in-active").hasRole(Role.ADMIN.name());
                     c.requestMatchers(HttpMethod.GET, "/api/categories", "/api/categories/{id}").permitAll();
-                    c.requestMatchers(HttpMethod.POST,"/api/categories", "/api/categories/{id}/restore").hasRole(Role.ADMIN.name());
+                    c.requestMatchers(HttpMethod.POST,"/api/categories").hasRole(Role.ADMIN.name());
+                    c.requestMatchers(HttpMethod.PATCH,"/api/categories/{id}/restore").hasRole(Role.ADMIN.name());
                     c.requestMatchers(HttpMethod.PUT,"/api/categories/{id}").hasRole(Role.ADMIN.name());
                     c.requestMatchers(HttpMethod.DELETE,"/api/categories/{id}").hasRole(Role.ADMIN.name());
 

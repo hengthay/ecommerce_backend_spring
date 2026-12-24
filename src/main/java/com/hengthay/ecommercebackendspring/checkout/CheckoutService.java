@@ -1,86 +1,60 @@
 package com.hengthay.ecommercebackendspring.checkout;
 
-import com.hengthay.ecommercebackendspring.addresses.AddressNotFoundException;
-import com.hengthay.ecommercebackendspring.addresses.AddressRepository;
-import com.hengthay.ecommercebackendspring.auth.AuthService;
 import com.hengthay.ecommercebackendspring.carts.*;
 import com.hengthay.ecommercebackendspring.orders.Order;
 import com.hengthay.ecommercebackendspring.orders.OrderRepository;
 import com.hengthay.ecommercebackendspring.orders.PaymentStatus;
-import com.hengthay.ecommercebackendspring.products.InsufficientStockException;
-import com.hengthay.ecommercebackendspring.products.ProductNotFoundException;
-import com.hengthay.ecommercebackendspring.products.ProductRepository;
 import lombok.AllArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.file.AccessDeniedException;
-import java.util.Comparator;
-import java.util.List;
 
 @Service
 @AllArgsConstructor
 public class CheckoutService {
 
-    private final CartRepository cartRepository;
-    private final AuthService authService;
+    private static final Logger log = LoggerFactory.getLogger(CheckoutService.class);
+
     private final OrderRepository orderRepository;
-    private final CartService cartService;
-    private final AddressRepository addressRepository;
-    private final ProductRepository productRepository;
+    private final PaymentGateway paymentGateway;
+    private final CheckoutTxService checkoutTxService; // Small service for hold transactional
 
-    @Transactional
     public CheckoutResponse checkout(CheckoutRequest request) throws AccessDeniedException {
-        var currentUser = authService.getCurrentUser();
+        // Reserve stock
+        Order order = checkoutTxService.createOrderAndReserveStock(request);
 
-        var cart = cartRepository.findById(request.getCartId()).orElseThrow(() ->
-            new CartNotFoundException("Cart not found.")
-        );
+        try {
+            // External payment call
+            CheckoutSession session = paymentGateway.createCheckoutSession(order);
 
-        if (!cart.getUser().getId().equals(currentUser.getId())) {
-            throw new AccessDeniedException("You do not have permission to checkout this cart.");
+            // Clear cart
+            checkoutTxService.clearCartSafely(request.getCartId());
+
+            return new CheckoutResponse(order.getId(), session.getCheckoutUrl());
+        } catch (PaymentException ex) {
+            // mark order as failed or canceled to restore stock and clear order
+            checkoutTxService.cancelOrderAndRestoreStock(order.getId());
+            throw ex;
         }
+    }
 
-        if(cart.isEmpty())
-            throw new CartEmptyException("Cart is empty.");
+    // Webhook
+    @Transactional
+    public void handleWebhookEvent(WebhookRequest request) {
+        paymentGateway
+                .parseWebhookRequest(request)
+                .ifPresent(paymentResult -> {
+                    var order = orderRepository.findById(paymentResult.getOrderId()).orElseThrow();
 
-        var order = Order.fromCartItem(cart, currentUser);
+                    if (order.getPaymentStatus() == PaymentStatus.PAID) {
+                        return; // never downgrade a paid order
+                    }
 
-        var address = addressRepository.findActiveTrueById(request.getAddressId()).orElseThrow(() ->
-            new AddressNotFoundException("Address not found.")
-        );
-
-        // To prevent race condition and deducted product stock
-        List<CartItem> sortedItem = cart.getItems().stream()
-                .sorted(Comparator.comparing(item -> item.getProduct().getId()))
-                .toList();
-
-        // loop through each product and update it quantity
-        for(CartItem item : sortedItem) {
-            int quantity = item.getQuantity();
-
-            var product = productRepository.findByIdForUpdate(item.getProduct().getId()).orElseThrow(
-                    () -> new ProductNotFoundException("Product not found.")
-            );
-
-            if(product.getStock() < quantity) {
-                throw new InsufficientStockException(
-                        "Insufficient stock for product: " + product.getTitle()
-                );
-            }
-
-            product.setStock(product.getStock() - quantity);
-        }
-        // set payment status by unpaid by default
-        order.setPaymentStatus(PaymentStatus.UNPAID);
-        // set shipping address
-        order.setAddress(address);
-        // save order
-        orderRepository.save(order);
-
-        // clear items in cart
-        cartService.clearCart(request.getCartId());
-
-        return new CheckoutResponse(order.getId(), "http://localhost:8080/api/products/success");
+                    order.setPaymentStatus(paymentResult.getPaymentStatus());
+                    orderRepository.save(order);
+                });
     }
 }

@@ -60,7 +60,7 @@ public class ProductService {
         Pageable pageable = PageRequest.of(safePage, safeSize, sort);
 
         Page<ProductDto> productPage = productRepository
-                .findAllByActiveTrue(pageable)
+                .findAll(pageable)
                 .map(productMapper::toDto);
 
         if(productPage.isEmpty()) {

@@ -89,4 +89,18 @@ public class ProfileController {
                         )
                 );
     }
+
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<ErrorDto> handleStateException(IllegalStateException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+
+                .body(
+                        new ErrorDto(
+                                404,
+                                ex.getMessage(),
+                                null,
+                                Instant.now()
+                        )
+                );
+    }
 }

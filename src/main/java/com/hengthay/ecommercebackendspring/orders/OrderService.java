@@ -47,7 +47,7 @@ public class OrderService {
     // Get specific order with orderId
     public OrderDto getOrders(UUID orderId) throws AccessDeniedException {
         var order = orderRepository.getOrderWithItems(orderId).orElseThrow(() -> {
-            throw new OrderNotFoundException("Order not found.");
+            return new OrderNotFoundException("Order not found.");
         });
 
         var user = authService.getCurrentUser();
@@ -65,23 +65,30 @@ public class OrderService {
                 .orElseThrow(() -> new OrderNotFoundException("Order not found."));
 
         // prevent change in case order is completed or cancelled
-        if (order.getStatus() == OrderStatus.DELIVERED || order.getStatus() == OrderStatus.CANCELLED) {
-            throw new IllegalStateException("Cannot change status of a " + order.getStatus() + " order.");
-        }
+        if(newStatus != null && newStatus != order.getStatus()) {
+            if (order.getStatus() == OrderStatus.DELIVERED || order.getStatus() == OrderStatus.CANCELLED) {
+                throw new IllegalStateException("Cannot change status of a " + order.getStatus() + " order.");
+            }
 
-        if(order.getPaymentStatus() == PaymentStatus.PAID
-                || order.getPaymentStatus() == PaymentStatus.CANCELLED
-                || order.getPaymentStatus() == PaymentStatus.REFUND
-                || order.getPaymentStatus() == PaymentStatus.FAILED) {
-            throw new IllegalStateException("Cannot change payment status of a " + order.getPaymentStatus() + " order.");
-        }
-
-        if (newStatus != null) {
             order.setStatus(newStatus);
         }
-        if (newPaymentStatus != null) {
+
+        // Valid payment status
+        if (newPaymentStatus != null && newPaymentStatus != order.getPaymentStatus()) {
+            PaymentStatus currentPayment = order.getPaymentStatus();
+
+            if (currentPayment == PaymentStatus.REFUND || currentPayment == PaymentStatus.CANCELLED) {
+                throw new IllegalStateException("Cannot change payment status of a " + currentPayment + " order.");
+            }
+
+            // Example: allow PAID -> REFUND, but block PAID -> UNPAID/FAILED
+            if (currentPayment == PaymentStatus.PAID && newPaymentStatus != PaymentStatus.REFUND) {
+                throw new IllegalStateException("Paid orders can only transition to REFUND.");
+            }
+
             order.setPaymentStatus(newPaymentStatus);
         }
+
         var savedOrder = orderRepository.save(order);
 
         return orderMapper.toDto(savedOrder);

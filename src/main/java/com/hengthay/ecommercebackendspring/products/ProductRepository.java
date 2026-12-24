@@ -20,8 +20,9 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @EntityGraph(attributePaths = "category")
     Optional<Product> findById(Long id);
 
+    @Override
     @EntityGraph(attributePaths = {"category"})
-    Page<Product> findAllByActiveTrue(Pageable pageable);
+    Page<Product> findAll(Pageable pageable);
 
     @EntityGraph(attributePaths = "category")
     List<Product> findByActiveTrue();

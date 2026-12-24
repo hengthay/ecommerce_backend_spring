@@ -1,6 +1,7 @@
 package com.hengthay.ecommercebackendspring.carts;
 
 import com.hengthay.ecommercebackendspring.config.ErrorDto;
+import com.hengthay.ecommercebackendspring.products.InsufficientStockException;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -133,6 +134,30 @@ public class CartController {
                 new ErrorDto(
                         400,
                         "Invalid format for parameter '" + exception.getName() + "': " + exception.getValue(),
+                        null,
+                        Instant.now()
+                )
+        );
+    }
+
+    @ExceptionHandler(InsufficientStockException.class)
+    public ResponseEntity<ErrorDto> handleInsufficientStockException(InsufficientStockException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
+                new ErrorDto(
+                        400,
+                        ex.getMessage(),
+                        null,
+                        Instant.now()
+                )
+        );
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ErrorDto> handleInvalidArgumentException(IllegalArgumentException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
+                new ErrorDto(
+                        400,
+                        ex.getMessage(),
                         null,
                         Instant.now()
                 )

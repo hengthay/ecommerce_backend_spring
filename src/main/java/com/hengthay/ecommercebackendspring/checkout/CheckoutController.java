@@ -2,10 +2,9 @@ package com.hengthay.ecommercebackendspring.checkout;
 
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.web.bind.annotation.*;
 
 import java.nio.file.AccessDeniedException;
 
@@ -13,6 +12,8 @@ import java.nio.file.AccessDeniedException;
 @AllArgsConstructor
 @RequestMapping("/api/checkout")
 public class CheckoutController {
+
+    private static final Logger log = LoggerFactory.getLogger(CheckoutController.class);
 
     private final CheckoutService checkoutService;
 
@@ -23,5 +24,13 @@ public class CheckoutController {
         var checkout = checkoutService.checkout(request);
 
         return new CheckoutResponse(checkout.getOrderId(), checkout.getCheckoutUrl());
+    }
+
+    @PostMapping("/webhook")
+    public void handleWebhook(
+            @RequestHeader("Stripe-Signature") String signature,
+            @RequestBody String payload) {
+        log.info("payload length={}", payload.length());
+        checkoutService.handleWebhookEvent(new WebhookRequest(signature, payload));
     }
 }

@@ -18,5 +18,9 @@ spring:
     secret: ${JWT_SECRET}
     accessTokenExpiration: 3600 #1h
     refreshTokenExpiration: 604800 #7d
+stripe:
+  secretKey: ${STRIPE_SECRET_KEY}
+  webhookSecretKey: ${STRIPE_WEBHOOK_SECRET_KEY}
+websiteUrl: http://localhost:5173
 file:
   upload-dir: uploads

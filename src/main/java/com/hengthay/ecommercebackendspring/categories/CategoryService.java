@@ -77,9 +77,16 @@ public class CategoryService {
             Long id,
             UpdateCategoryRequest request
     ) {
-        categoryRepository.findByName(request.getName()).ifPresent(exists -> {
-            throw new CategoryNameAlreadyExistException("Category name is already in use.");
-        });
+        System.out.println("Category ID: " + id);
+        System.out.println("Category Body: " + request);
+
+        String trimmedName = request.getName().trim();
+
+        categoryRepository.findByName(trimmedName)
+                .filter(existing -> !existing.getId().equals(id))
+                .ifPresent(existing -> {
+                    throw new CategoryNameAlreadyExistException("Category name is already in use.");
+                });
 
         var category = categoryRepository.findById(id).orElse(null);
 

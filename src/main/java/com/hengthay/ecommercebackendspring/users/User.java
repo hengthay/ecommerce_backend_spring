@@ -16,7 +16,6 @@ import java.util.Set;
 @NoArgsConstructor
 @Getter
 @Setter
-@ToString
 @Table(name = "users", schema = "ecommerce_backend_spring")
 public class User {
     @Id

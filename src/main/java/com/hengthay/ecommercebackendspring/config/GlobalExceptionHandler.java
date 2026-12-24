@@ -1,5 +1,6 @@
 package com.hengthay.ecommercebackendspring.config;
 
+import com.hengthay.ecommercebackendspring.checkout.InvalidStripeWebhookException;
 import com.hengthay.ecommercebackendspring.products.InsufficientStockException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -91,5 +92,11 @@ public class GlobalExceptionHandler {
                         Instant.now()
                 )
         );
+    }
+
+    @ExceptionHandler(InvalidStripeWebhookException.class)
+    public ResponseEntity<Map<String, String>> handleInvalidWebhook(InvalidStripeWebhookException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(Map.of("error", ex.getMessage()));
     }
 }
