@@ -64,10 +64,10 @@ public class SecurityConfig {
                     c.requestMatchers(HttpMethod.POST, "/api/checkout/webhook").permitAll();
 
                     // dashboards
-                    c.requestMatchers(HttpMethod.GET, "/api/dashboard/summary").hasRole(Role.ADMIN.name());
-                    c.requestMatchers(HttpMethod.GET, "/api/dashboard/product-income").hasRole(Role.ADMIN.name());
-                    c.requestMatchers(HttpMethod.GET, "/api/dashboard/category-income").hasRole(Role.ADMIN.name());
-                    c.requestMatchers(HttpMethod.GET, "/api/dashboard/top-selling-products").hasRole(Role.ADMIN.name());
+                    c.requestMatchers(HttpMethod.GET, "/api/dashboard/summary").hasAnyRole(Role.ADMIN.name(), Role.MANAGER.name());
+                    c.requestMatchers(HttpMethod.GET, "/api/dashboard/product-income").hasAnyRole(Role.ADMIN.name(), Role.MANAGER.name());
+                    c.requestMatchers(HttpMethod.GET, "/api/dashboard/category-income").hasAnyRole(Role.ADMIN.name(), Role.MANAGER.name());
+                    c.requestMatchers(HttpMethod.GET, "/api/dashboard/top-selling-products").hasAnyRole(Role.ADMIN.name(), Role.MANAGER.name());
 
                     // auth endpoints
                     c.requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/refresh").permitAll();
@@ -75,26 +75,26 @@ public class SecurityConfig {
 
                     // Products endpoints
                     c.requestMatchers(HttpMethod.GET, "/api/products/all","/api/products/active", "/api/products/{id}").permitAll();
-                    c.requestMatchers(HttpMethod.GET, "/api/products").hasRole(Role.ADMIN.name());
-                    c.requestMatchers(HttpMethod.POST, "/api/products", "/api/products/{id}/restore").hasRole(Role.ADMIN.name());
-                    c.requestMatchers(HttpMethod.PUT, "/api/products/{id}").hasRole(Role.ADMIN.name());
-                    c.requestMatchers(HttpMethod.DELETE, "/api/products/{id}").hasRole(Role.ADMIN.name());
+                    c.requestMatchers(HttpMethod.GET, "/api/products").hasAnyRole(Role.ADMIN.name(), Role.MANAGER.name());
+                    c.requestMatchers(HttpMethod.POST, "/api/products", "/api/products/{id}/restore").hasAnyRole(Role.ADMIN.name(), Role.MANAGER.name());
+                    c.requestMatchers(HttpMethod.PUT, "/api/products/{id}").hasAnyRole(Role.ADMIN.name(), Role.MANAGER.name());
+                    c.requestMatchers(HttpMethod.DELETE, "/api/products/{id}").hasAnyRole(Role.ADMIN.name(), Role.MANAGER.name());
 
                     // Categories endpoints
-                    c.requestMatchers(HttpMethod.GET, "/api/categories/all-status", "/api/categories/in-active").hasRole(Role.ADMIN.name());
+                    c.requestMatchers(HttpMethod.GET, "/api/categories/all-status", "/api/categories/in-active").hasAnyRole(Role.ADMIN.name(), Role.MANAGER.name());
                     c.requestMatchers(HttpMethod.GET, "/api/categories", "/api/categories/{id}").permitAll();
-                    c.requestMatchers(HttpMethod.POST,"/api/categories").hasRole(Role.ADMIN.name());
-                    c.requestMatchers(HttpMethod.PATCH,"/api/categories/{id}/restore").hasRole(Role.ADMIN.name());
-                    c.requestMatchers(HttpMethod.PUT,"/api/categories/{id}").hasRole(Role.ADMIN.name());
-                    c.requestMatchers(HttpMethod.DELETE,"/api/categories/{id}").hasRole(Role.ADMIN.name());
+                    c.requestMatchers(HttpMethod.POST,"/api/categories").hasAnyRole(Role.ADMIN.name(), Role.MANAGER.name());
+                    c.requestMatchers(HttpMethod.PATCH,"/api/categories/{id}/restore").hasAnyRole(Role.ADMIN.name(), Role.MANAGER.name());
+                    c.requestMatchers(HttpMethod.PUT,"/api/categories/{id}").hasAnyRole(Role.ADMIN.name(), Role.MANAGER.name());
+                    c.requestMatchers(HttpMethod.DELETE,"/api/categories/{id}").hasAnyRole(Role.ADMIN.name(), Role.MANAGER.name());
 
                     // User endpoints
                     c.requestMatchers(HttpMethod.POST, "/api/users").permitAll();
-                    c.requestMatchers(HttpMethod.GET,"/api/users","/api/users/active", "/api/users/{id}").hasRole(Role.ADMIN.name());
-                    c.requestMatchers(HttpMethod.POST,"/api/users/{id}/activate-user").hasRole(Role.ADMIN.name());
-                    c.requestMatchers(HttpMethod.PATCH,"/api/users/{id}/role").hasRole(Role.ADMIN.name());
+                    c.requestMatchers(HttpMethod.GET,"/api/users","/api/users/active", "/api/users/{id}").hasAnyRole(Role.ADMIN.name(), Role.MANAGER.name());
+                    c.requestMatchers(HttpMethod.POST,"/api/users/{id}/activate-user").hasAnyRole(Role.ADMIN.name(), Role.MANAGER.name());
+                    c.requestMatchers(HttpMethod.PATCH,"/api/users/{id}/role").hasAnyRole(Role.ADMIN.name(), Role.MANAGER.name());
 
-                    c.requestMatchers(HttpMethod.GET, "/api/profiles").hasRole(Role.ADMIN.name());
+                    c.requestMatchers(HttpMethod.GET, "/api/profiles").hasAnyRole(Role.ADMIN.name(), Role.MANAGER.name());
 
                     // Authenticated user-owned
                     c.requestMatchers(HttpMethod.PUT, "/api/users/{id}").authenticated();
@@ -102,14 +102,15 @@ public class SecurityConfig {
                     c.requestMatchers(HttpMethod.POST, "/api/users/{id}/change-password").authenticated();
 
                     // Carts and Orders endpoints
-                    c.requestMatchers(HttpMethod.GET, "/api/carts").hasRole(Role.ADMIN.name());
-                    c.requestMatchers(HttpMethod.DELETE, "/api/carts/{cartId}").hasRole(Role.ADMIN.name());
-                    c.requestMatchers(HttpMethod.GET, "/api/orders").hasRole(Role.ADMIN.name());
-                    c.requestMatchers(HttpMethod.PATCH, "/api/orders/{orderId}").hasRole(Role.ADMIN.name());
+                    c.requestMatchers(HttpMethod.GET, "/api/carts").hasAnyRole(Role.ADMIN.name(), Role.MANAGER.name());
+                    c.requestMatchers(HttpMethod.DELETE, "/api/carts/{cartId}").hasAnyRole(Role.ADMIN.name(), Role.MANAGER.name());
+                    c.requestMatchers(HttpMethod.PATCH, "/api/{cartId}/reactivate").hasAnyRole(Role.ADMIN.name(), Role.MANAGER.name());
+                    c.requestMatchers(HttpMethod.GET, "/api/orders").hasAnyRole(Role.ADMIN.name(), Role.MANAGER.name());
+                    c.requestMatchers(HttpMethod.PATCH, "/api/orders/{orderId}").hasAnyRole(Role.ADMIN.name(), Role.MANAGER.name());
 
                     // Addresses endpoints
-                    c.requestMatchers(HttpMethod.GET, "/api/addresses").hasRole(Role.ADMIN.name());
-                    c.requestMatchers(HttpMethod.PATCH, "/api/addresses/{id}/activate").hasRole(Role.ADMIN.name());
+                    c.requestMatchers(HttpMethod.GET, "/api/addresses").hasAnyRole(Role.ADMIN.name(), Role.MANAGER.name());
+                    c.requestMatchers(HttpMethod.PATCH, "/api/addresses/{id}/reactivate").hasAnyRole(Role.ADMIN.name(), Role.MANAGER.name());
 
                     c.anyRequest().authenticated();
                 })

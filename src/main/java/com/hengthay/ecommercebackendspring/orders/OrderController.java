@@ -51,7 +51,7 @@ public class OrderController {
     }
 
     @ExceptionHandler(OrderNotFoundException.class)
-    public ResponseEntity<ErrorDto> handleOrderNotFound(Exception ex) {
+    public ResponseEntity<ErrorDto> handleOrderNotFound(OrderNotFoundException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(
                         new ErrorDto(
@@ -64,7 +64,7 @@ public class OrderController {
     }
 
     @ExceptionHandler(AccessDeniedException.class)
-    public ResponseEntity<ErrorDto> handleAccessDenied(Exception ex) {
+    public ResponseEntity<ErrorDto> handleAccessDenied(AccessDeniedException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(
                         new ErrorDto(

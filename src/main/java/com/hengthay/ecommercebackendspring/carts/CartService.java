@@ -1,9 +1,11 @@
 package com.hengthay.ecommercebackendspring.carts;
 
+import com.hengthay.ecommercebackendspring.addresses.AccessDeniedOnAddressException;
 import com.hengthay.ecommercebackendspring.auth.AuthService;
 import com.hengthay.ecommercebackendspring.products.InsufficientStockException;
 import com.hengthay.ecommercebackendspring.products.ProductNotFoundException;
 import com.hengthay.ecommercebackendspring.products.ProductRepository;
+import com.hengthay.ecommercebackendspring.users.Role;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -228,18 +230,36 @@ public class CartService {
 
     @Transactional
     public void deactivateCart(UUID cartId) throws AccessDeniedException {
-        var user = authService.getCurrentUser();
         // find cart
         var cart = cartRepository.getCartWithItems(cartId).orElse(null);
 
         if(cart == null)
             throw new CartNotFoundException("Cart not found.");
 
-        if (!cart.getUser().getId().equals(user.getId())) {
+        // Check on role
+        var user = authService.getCurrentUser();
+        boolean isOwner = user.getId().equals(cart.getUser().getId());
+        boolean isAdmin = user.getRole() == Role.ADMIN;
+        boolean isManager = user.getRole() == Role.MANAGER;
+
+        if (!isOwner && !isAdmin && !isManager) {
             throw new AccessDeniedException("You do not have permission to deactivate this cart.");
         }
 
         cart.setActive(false);
         cartRepository.save(cart);
+    }
+
+    public CartDto reactivateCart(UUID cartId) throws AccessDeniedException {
+        // find cart
+        var cart = cartRepository.getCartWithItems(cartId).orElse(null);
+
+        if(cart == null)
+            throw new CartNotFoundException("Cart not found.");
+
+        cart.setActive(true);
+        cartRepository.save(cart);
+
+        return cartMapper.toDto(cart);
     }
 }

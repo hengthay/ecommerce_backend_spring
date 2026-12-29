@@ -66,7 +66,7 @@ public class AddressController {
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 
-    @PatchMapping("/{id}/activate")
+    @PatchMapping("/{id}/reactivate")
     public ResponseEntity<Void> activateAddress(
             @PathVariable Long id
     ) {
@@ -89,4 +89,17 @@ public class AddressController {
         );
     }
 
+    @ExceptionHandler(AccessDeniedOnAddressException.class)
+    public ResponseEntity<ErrorDto> handleAccessDeniedOnAddressException(
+            AccessDeniedOnAddressException exception
+    ) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
+                new ErrorDto(
+                        404,
+                        exception.getMessage(),
+                        null,
+                        Instant.now()
+                )
+        );
+    }
 }

@@ -86,6 +86,11 @@ public class CartController {
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 
+    @PatchMapping("/{cartId}/reactivate")
+    public ResponseEntity<CartDto> reactivateCart(@PathVariable UUID cartId) throws AccessDeniedException {
+        return ResponseEntity.ok(cartService.reactivateCart(cartId));
+    }
+
     @ExceptionHandler(CartNotFoundException.class)
     public ResponseEntity<ErrorDto> handleCartNotFoundException(
             CartNotFoundException exception

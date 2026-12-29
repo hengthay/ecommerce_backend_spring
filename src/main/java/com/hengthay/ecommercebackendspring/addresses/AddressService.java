@@ -1,6 +1,7 @@
 package com.hengthay.ecommercebackendspring.addresses;
 
 import com.hengthay.ecommercebackendspring.auth.AuthService;
+import com.hengthay.ecommercebackendspring.users.Role;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -62,16 +63,23 @@ public class AddressService {
 
     public AddressDto updateAddress(Long id, UpdateAddressRequest request) {
         var address = addressRepository.findById(id).orElse(null);
-        var user = authService.getCurrentUser();
-
         if(address == null)
             throw new AddressNotFoundException("Address not found.");
 
-        addressMapper.update(request, address);
-        address.setUser(user);
-        addressRepository.save(address);
+        // Check on role
+        var currentUser = authService.getCurrentUser();
+        boolean isOwner = currentUser.getId().equals(address.getUser().getId());
+        boolean isAdmin = currentUser.getRole() == Role.ADMIN;
+        boolean isManager = currentUser.getRole() == Role.MANAGER;
 
-        return addressMapper.toDto(address);
+        if (!isOwner && !isAdmin && !isManager) {
+            throw new AccessDeniedOnAddressException("You don't have permission to take action on update!");
+        }
+
+        addressMapper.update(request, address);
+        var savedAddress = addressRepository.save(address);
+
+        return addressMapper.toDto(savedAddress);
     }
 
     public void deactivateAddress(Long id) {
