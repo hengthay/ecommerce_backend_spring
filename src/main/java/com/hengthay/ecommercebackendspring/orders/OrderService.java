@@ -1,6 +1,7 @@
 package com.hengthay.ecommercebackendspring.orders;
 
 import com.hengthay.ecommercebackendspring.auth.AuthService;
+import com.hengthay.ecommercebackendspring.users.Role;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -51,8 +52,9 @@ public class OrderService {
         });
 
         var user = authService.getCurrentUser();
-
-        if(!order.isPlaced(user)) {
+        boolean isAdmin = user.getRole() == Role.ADMIN;
+        boolean isManager = user.getRole() == Role.MANAGER;
+        if(!order.isPlaced(user) && !isAdmin && isManager) {
             throw new AccessDeniedException("Access Denied.");
         }
 

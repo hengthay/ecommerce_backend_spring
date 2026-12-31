@@ -8,6 +8,7 @@ import com.stripe.exception.SignatureVerificationException;
 import com.stripe.exception.StripeException;
 import com.stripe.model.Event;
 import com.stripe.model.PaymentIntent;
+import com.stripe.model.StripeObject;
 import com.stripe.model.checkout.Session;
 import com.stripe.net.Webhook;
 import com.stripe.param.checkout.SessionCreateParams;
@@ -67,11 +68,13 @@ public class StripePaymentService implements PaymentGateway {
         var payload = request.getPayload();
         var signature = request.getHeaders();
 
+        // check if signature is not provided
         if (signature == null || signature.isBlank()) {
             throw new InvalidStripeWebhookException("Missing Stripe-Signature header");
         }
 
         Event event;
+
         try {
             event = Webhook.constructEvent(payload, signature, webhookSecretKey);
         } catch (SignatureVerificationException e) {
@@ -79,43 +82,96 @@ public class StripePaymentService implements PaymentGateway {
             throw new InvalidStripeWebhookException("Invalid signature", e);
         }
 
-        log.info("Stripe event received: id={} type={}", event.getId(), event.getType());
+        log.info("Stripe event received: id={}, type={}, apiVersion={}",
+                event.getId(),
+                event.getType(),
+                event.getApiVersion());
 
-        log.info("secret prefix={} length={}",
-                webhookSecretKey.substring(0, 8), webhookSecretKey.length());
-
+        // To update payment status once the payment is paid
         return switch (event.getType()) {
+            case "checkout.session.completed" -> {
+                Session session = extractStripeObject(event, Session.class);
+
+                if("paid".equals(session.getPaymentStatus())) {
+                    yield Optional.of(
+                            new PaymentResult(
+                                    UUID.fromString(session.getMetadata().get("order_id")),
+                                    PaymentStatus.PAID
+                            )
+                    );
+                }
+
+                yield Optional.empty();
+            }
+
             case "payment_intent.succeeded" ->
-                    Optional.of(new PaymentResult(extractOrderId(event), PaymentStatus.PAID));
+                Optional.of(
+                        new PaymentResult(
+                                extractOrderId(event),
+                                PaymentStatus.PAID
+                        )
+                );
+
             case "payment_intent.payment_failed" ->
-                    Optional.of(new PaymentResult(extractOrderId(event), PaymentStatus.FAILED));
-            default -> Optional.empty();
+                Optional.of(
+                        new PaymentResult(
+                                extractOrderId(event),
+                                PaymentStatus.FAILED
+                        )
+                );
+
+            default -> {
+                log.info("Ignoring unsupported Stripe event: {}", event.getType());
+                yield Optional.empty();
+            }
         };
     }
 
+    // To extract stripe object
+    private <T extends StripeObject> T extractStripeObject(
+            Event event,
+            Class<T> expectedType
+    ) {
+        // get deserializer object
+        var deserializer = event.getDataObjectDeserializer();
 
-    private UUID extractOrderId(Event event) {
-
-        // Attempt safe deserialization first, fallback to unsafe if API versions mismatch
-        var stripeObject = event.getDataObjectDeserializer().getObject().orElseGet(() ->
-                {
+        // deserializer object to get it value
+        StripeObject stripeObject = deserializer.getObject()
+                .orElseGet(() -> {
                     try {
-                        return event.getDataObjectDeserializer().deserializeUnsafe();
+                        return deserializer.deserializeUnsafe();
                     } catch (EventDataObjectDeserializationException e) {
-                        throw new RuntimeException(e);
+                        throw new RuntimeException(
+                                "Unable to deserialize Stripe event: " + event.getType(), e
+                        );
                     }
-                }
-        );
-        if (!(stripeObject instanceof PaymentIntent paymentIntent)) {
+                });
+
+        // if it not instance of stripe throw error
+        if(!expectedType.isInstance(stripeObject)) {
             throw new IllegalArgumentException(
-                    "Expected PaymentIntent, got: " + stripeObject.getClass().getSimpleName()
+                    "Expected " + expectedType.getSimpleName()
+                            + ", got " + stripeObject.getClass().getSimpleName()
             );
         }
 
+        // cast the stripe object after extract
+        return expectedType.cast(stripeObject);
+    }
+
+    private UUID extractOrderId(Event event) {
+        // extract the stripe object
+        PaymentIntent paymentIntent = extractStripeObject(event, PaymentIntent.class);
+
+        // get orderId from metadata from stripe object
         String orderId = paymentIntent.getMetadata().get("order_id");
+
         System.out.println("order_id: " + orderId);
+
         if (orderId == null || orderId.isBlank()) {
-            throw new InvalidStripeWebhookException("Missing order_id in PaymentIntent metadata");
+            throw new InvalidStripeWebhookException(
+                    "Missing order_id in PaymentIntent metadata"
+            );
         }
 
         return UUID.fromString(orderId.trim());

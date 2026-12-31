@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.nio.file.AccessDeniedException;
@@ -27,10 +28,15 @@ public class CheckoutController {
     }
 
     @PostMapping("/webhook")
-    public void handleWebhook(
+    public ResponseEntity<Void> handleWebhook(
             @RequestHeader("Stripe-Signature") String signature,
             @RequestBody String payload) {
         log.info("payload length={}", payload.length());
-        checkoutService.handleWebhookEvent(new WebhookRequest(signature, payload));
+
+        WebhookRequest request = new WebhookRequest(signature, payload);
+
+        checkoutService.handleWebhookEvent(request);
+
+        return ResponseEntity.ok().build();
     }
 }

@@ -37,6 +37,7 @@ public class UserController {
     public ResponseEntity<UserDto> registerUser(
             @Valid @RequestBody RegisterUserRequest request)
     {
+        System.out.println("User request to register: " + request);
         return ResponseEntity.status(201).body(userService.registerUser(request));
     }
 
