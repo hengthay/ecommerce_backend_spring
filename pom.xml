@@ -165,6 +165,13 @@
             <artifactId>stripe-java</artifactId>
             <version>33.4.2</version>
         </dependency>
+
+        <!--    Rate Limit    -->
+        <dependency>
+            <groupId>com.bucket4j</groupId>
+            <artifactId>bucket4j_jdk17-core</artifactId>
+            <version>8.24.0</version>
+        </dependency>
     </dependencies>
 
     <build>

@@ -1,8 +1,10 @@
 package com.hengthay.ecommercebackendspring.config;
 
 import com.hengthay.ecommercebackendspring.auth.JwtAuthenticationFilter;
+import com.hengthay.ecommercebackendspring.rateLimit.RateLimitFilter;
 import com.hengthay.ecommercebackendspring.users.Role;
 import lombok.AllArgsConstructor;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -32,6 +34,8 @@ public class SecurityConfig {
 
     private final UserDetailsService userDetailsService;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final RateLimitFilter rateLimitFilter;
+
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
@@ -114,8 +118,16 @@ public class SecurityConfig {
 
                     c.anyRequest().authenticated();
                 })
+                // Apply rate limit before JWT authentication
+                .addFilterBefore(
+                        rateLimitFilter,
+                        UsernamePasswordAuthenticationFilter.class
+                )
                 // Check token before access to endpoints
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(
+                        jwtAuthenticationFilter,
+                        UsernamePasswordAuthenticationFilter.class
+                )
                 // This exception use to handle user authenticated but does not have permission to access
                 .exceptionHandling(c -> {
                     c.authenticationEntryPoint(((request, response, authException) -> {
@@ -133,5 +145,17 @@ public class SecurityConfig {
                 });
 
         return http.build();
+    }
+
+    @Bean
+    public FilterRegistrationBean<RateLimitFilter> rateLimitFilterRegistration(
+            RateLimitFilter filter
+    ) {
+        FilterRegistrationBean<RateLimitFilter> registration =
+                new FilterRegistrationBean<>(filter);
+
+        registration.setEnabled(false);
+
+        return registration;
     }
 }
